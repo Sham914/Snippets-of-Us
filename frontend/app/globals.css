@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Design tokens — the source of truth is .agents/design-system/DESIGN_SYSTEM.md.
+  Change a value there first, then mirror it here.
+*/
+:root {
+  --paper: #ffffff;        /* page background */
+  --surface: #f4f4f4;      /* table headers, hover rows, quiet fills */
+  --line: #e8e8e8;         /* hairlines and dashed outlines */
+  --text: #171717;         /* body text */
+  --muted: #6b6b6b;        /* secondary text */
+  --ink: #000000;          /* primary buttons */
+  --on-ink: #ffffff;
+  --dusk: #2f4bd8;         /* the one accent: focus, selection, progress */
+  --danger: #c62828;
+  --success: #1e7b4b;
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #0e0e0e;
+  --surface: #1a1a1a;
+  --line: #2c2c2c;
+  --text: #ededed;
+  --muted: #9a9a9a;
+  --ink: #ffffff;
+  --on-ink: #000000;
+  --dusk: #8197ff;
+  --danger: #ff7b72;
+  --success: #4cc38a;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-ink: var(--ink);
+  --color-on-ink: var(--on-ink);
+  --color-dusk: var(--dusk);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius-card: 16px;
+}
+
+html { background: var(--paper); }
+body {
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss03';
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible { outline: 2px solid var(--dusk); outline-offset: 2px; }
+
+/* Upload bar: real width from real bytes, plus a moving sheen so it never looks stuck. */
+@keyframes sheen { from { background-position: 0 0; } to { background-position: 28px 0; } }
+.progress-live {
+  background-image: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.28) 0 7px, transparent 7px 14px);
+  background-size: 28px 28px;
+  animation: sheen 0.7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-live { animation: none; }
+  * { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
