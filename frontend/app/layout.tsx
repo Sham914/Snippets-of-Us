@@ -4,6 +4,7 @@ import './globals.css';
 import { Providers } from '@/components/providers';
 import { SiteHeader } from '@/components/site-header';
 import { CookieConsent } from '@/components/cookie-consent';
+import { Analytics } from '@vercel/analytics/next';
 
 export const metadata: Metadata = {
   title: { default: 'Snippets of Us', template: '%s · Snippets of Us' },
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="mx-auto w-full max-w-5xl px-4 pb-28 sm:px-6">{children}</main>
           <CookieConsent />
         </Providers>
+        <Analytics />
       </body>
     </html>
   );
