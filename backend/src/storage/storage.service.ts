@@ -67,8 +67,24 @@ export class StorageService {
     await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 
-  /** Delete multiple files from R2. More efficient than individual deletes. */
-  async deleteFiles(keys: string[]) {
-    await Promise.all(keys.map((key) => this.deleteFile(key)));
+  /** Delete multiple files from R2. Handles partial failures gracefully. */
+  async deleteFiles(keys: string[]): Promise<{ deleted: number; failed: number }> {
+    const results = await Promise.allSettled(
+      keys.map((key) => this.deleteFile(key))
+    );
+    
+    const failed = results.filter(r => r.status === 'rejected');
+    const deleted = results.filter(r => r.status === 'fulfilled');
+    
+    if (failed.length > 0) {
+      console.error(`Failed to delete ${failed.length} of ${keys.length} files from R2`);
+      failed.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          console.error(`  - ${keys[index]}: ${result.reason}`);
+        }
+      });
+    }
+    
+    return { deleted: deleted.length, failed: failed.length };
   }
 }

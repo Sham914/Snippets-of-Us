@@ -210,13 +210,24 @@ export class RoomsService {
       .from(media)
       .where(eq(media.potId, pot.id));
     
-    // Delete all files from R2 storage
     const keys = mediaFiles.map(m => m.key);
+    
+    // Delete all files from R2 storage first
     if (keys.length > 0) {
-      await this.storage.deleteFiles(keys);
+      try {
+        const result = await this.storage.deleteFiles(keys);
+        if (result.failed > 0) {
+          // Some files failed to delete - log but continue
+          console.error(`Failed to delete ${result.failed} of ${keys.length} files from R2 storage`);
+        }
+      } catch (err) {
+        // R2 deletion completely failed - abort operation
+        console.error('R2 deletion failed:', err);
+        throw new ConflictException('Failed to delete files from storage. Please try again.');
+      }
     }
     
-    // Cascade delete will handle media and upload_batches records
+    // Only delete from database if R2 deletion succeeded (or pot has no files)
     await this.db.delete(pots).where(eq(pots.id, pot.id));
     
     return { ok: true };

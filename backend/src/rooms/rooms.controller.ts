@@ -69,13 +69,14 @@ export class RoomsController {
     return this.rooms.createPot(session, slug, parse(potSchema, body));
   }
 
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(200)
   @Post(':slug/pots/:potSlug')
   updatePot(@Sess() session: Session, @Param('slug') slug: string, @Param('potSlug') potSlug: string, @Body() body: unknown) {
     return this.rooms.updatePot(session, slug, potSlug, parse(potSchema, body));
   }
 
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(200)
   @Post(':slug/pots/:potSlug/delete')
   deletePot(@Sess() session: Session, @Param('slug') slug: string, @Param('potSlug') potSlug: string) {
