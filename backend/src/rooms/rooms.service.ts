@@ -5,6 +5,7 @@ import type { Database } from '../db/db.module.js';
 import { media, pots, roomMembers, rooms, users } from '../db/schema.js';
 import { generateRoomCode, isUniqueViolation, isValidCode, normalizeCode, slugify } from '../common/ids.js';
 import type { Session } from '../common/session.js';
+import { StorageService } from '../storage/storage.service.js';
 
 export interface PotInput {
   title: string;
@@ -15,7 +16,7 @@ export interface PotInput {
 
 @Injectable()
 export class RoomsService {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(@Inject(DB) private readonly db: Database, private readonly storage: StorageService) {}
 
   private memberFilter(session: Session): SQL | undefined {
     const parts: SQL[] = [];
@@ -203,7 +204,19 @@ export class RoomsService {
   async deletePot(session: Session, roomSlug: string, potSlug: string) {
     const { pot } = await this.requirePot(session, roomSlug, potSlug);
     
-    // Cascade delete will handle media and upload_batches
+    // Get all media keys before deleting
+    const mediaFiles = await this.db
+      .select({ key: media.key })
+      .from(media)
+      .where(eq(media.potId, pot.id));
+    
+    // Delete all files from R2 storage
+    const keys = mediaFiles.map(m => m.key);
+    if (keys.length > 0) {
+      await this.storage.deleteFiles(keys);
+    }
+    
+    // Cascade delete will handle media and upload_batches records
     await this.db.delete(pots).where(eq(pots.id, pot.id));
     
     return { ok: true };

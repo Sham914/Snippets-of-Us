@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const HOUR = 3600 * 1000;
@@ -60,5 +60,15 @@ export class StorageService {
   async stream(key: string) {
     const res = await this.s3.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
     return res.Body as import('node:stream').Readable;
+  }
+
+  /** Delete a single file from R2. Used when deleting pots or media. */
+  async deleteFile(key: string) {
+    await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+  }
+
+  /** Delete multiple files from R2. More efficient than individual deletes. */
+  async deleteFiles(keys: string[]) {
+    await Promise.all(keys.map((key) => this.deleteFile(key)));
   }
 }
