@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Calendar, Check, ChevronRight, Copy, FolderOpen, MapPin, Plus, Share2 } from 'lucide-react';
+import { Calendar, Check, Copy, Edit, FolderOpen, MapPin, MoreVertical, Plus, Share2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError, errorMessage } from '@/lib/api';
 import { formatDates } from '@/lib/format';
@@ -12,13 +12,18 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/states';
 import { CreatePotDialog } from '@/components/create-pot-dialog';
+import { EditPotDialog } from '@/components/edit-pot-dialog';
+import { DeletePotDialog } from '@/components/delete-pot-dialog';
 import { RoomAvatar } from '@/components/room-avatar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 export default function RoomPage() {
   const { slug } = useParams<{ slug: string }>();
   const { data, isLoading, error, refetch } = useRoom(slug);
   const [creating, setCreating] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
+  const [editingPot, setEditingPot] = React.useState<{ id: string; slug: string; title: string; destinations: string[]; startDate: string; endDate: string | null } | null>(null);
+  const [deletingPot, setDeletingPot] = React.useState<{ slug: string; title: string } | null>(null);
 
   if (isLoading) return <div className="grid gap-3 pt-8"><Skeleton className="h-9 w-1/2" />{[0, 1, 2].map((i) => <Skeleton key={i} className="h-20" />)}</div>;
   if (error || !data) {
@@ -76,17 +81,38 @@ export default function RoomPage() {
         <ul className="overflow-hidden rounded-[var(--radius-card)] border border-dashed border-muted/60">
           {pots.map((p, i) => (
             <li key={p.id} className={i ? 'border-t border-line' : ''}>
-              <Link href={`/rooms/${slug}/memories/${p.slug}`} className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-surface">
-                <div className="grid min-w-0 flex-1 gap-1">
-                  <span className="truncate font-medium">{p.title}</span>
-                  <span className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted">
-                    <span className=" flex items-center gap-1"><MapPin className="size-3" aria-hidden />{p.destinations.join(', ')}</span>
-                    <span className=" flex items-center gap-1"><Calendar className="size-3" aria-hidden />{formatDates(p.startDate, p.endDate)}</span>
-                  </span>
-                </div>
-                <span className="text-sm text-muted tabular-nums">{p.mediaCount} {p.mediaCount === 1 ? 'file' : 'files'}</span>
-                <ChevronRight className="size-4 text-muted" aria-hidden />
-              </Link>
+              <div className="flex items-center gap-2 px-5 py-4">
+                <Link href={`/rooms/${slug}/memories/${p.slug}`} className="flex flex-1 items-center gap-3 transition-colors hover:opacity-80">
+                  <div className="grid min-w-0 flex-1 gap-1">
+                    <span className="truncate font-medium">{p.title}</span>
+                    <span className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted">
+                      <span className="flex items-center gap-1"><MapPin className="size-3.5" aria-hidden />{p.destinations.join(', ')}</span>
+                      <span className="flex items-center gap-1"><Calendar className="size-3.5" aria-hidden />{formatDates(p.startDate, p.endDate)}</span>
+                    </span>
+                  </div>
+                  <span className="text-sm text-muted tabular-nums">{p.mediaCount} {p.mediaCount === 1 ? 'file' : 'files'}</span>
+                </Link>
+                
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="size-8 shrink-0">
+                      <MoreVertical className="size-4" aria-hidden />
+                      <span className="sr-only">Options for {p.title}</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => setEditingPot(p)}>
+                      <Edit className="size-4" aria-hidden />
+                      Edit pot
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => setDeletingPot({ slug: p.slug, title: p.title })} className="text-danger focus:text-danger">
+                      <Trash2 className="size-4" aria-hidden />
+                      Delete pot
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </li>
           ))}
         </ul>
@@ -97,6 +123,14 @@ export default function RoomPage() {
         <Plus className="size-5" aria-hidden />
       </Button>
       <CreatePotDialog slug={slug} open={creating} onOpenChange={setCreating} />
+      <EditPotDialog roomSlug={slug} pot={editingPot} open={!!editingPot} onOpenChange={(open) => !open && setEditingPot(null)} />
+      <DeletePotDialog
+        roomSlug={slug}
+        potSlug={deletingPot?.slug ?? ''}
+        potTitle={deletingPot?.title ?? ''}
+        open={!!deletingPot}
+        onOpenChange={(open) => !open && setDeletingPot(null)}
+      />
     </section>
   );
 }

@@ -184,6 +184,31 @@ export class RoomsService {
     throw new ConflictException('Could not create the memory pot. Please try again.');
   }
 
+  async updatePot(session: Session, roomSlug: string, potSlug: string, input: PotInput) {
+    const { pot } = await this.requirePot(session, roomSlug, potSlug);
+    
+    await this.db
+      .update(pots)
+      .set({
+        title: input.title,
+        destinations: input.destinations,
+        startDate: input.startDate,
+        endDate: input.endDate ?? null,
+      })
+      .where(eq(pots.id, pot.id));
+    
+    return { ok: true };
+  }
+
+  async deletePot(session: Session, roomSlug: string, potSlug: string) {
+    const { pot } = await this.requirePot(session, roomSlug, potSlug);
+    
+    // Cascade delete will handle media and upload_batches
+    await this.db.delete(pots).where(eq(pots.id, pot.id));
+    
+    return { ok: true };
+  }
+
   async requirePot(session: Session, roomSlug: string, potSlug: string) {
     const ctx = await this.requireMember(session, roomSlug);
     const [pot] = await this.db
