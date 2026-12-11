@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
 import { ZipArchive } from 'archiver';
@@ -54,7 +54,7 @@ export class MediaService {
       .from(media)
       .innerJoin(uploadBatches, eq(uploadBatches.id, media.batchId))
       .where(and(eq(media.potId, pot.id), eq(media.status, 'ready')))
-      .orderBy(asc(uploadBatches.createdAt), asc(media.filename));
+      .orderBy(desc(uploadBatches.createdAt), desc(media.createdAt), asc(media.filename));
 
     const urls = await Promise.all(rows.map((r) => this.storage.viewUrl(r.key)));
     const batches = new Map<string, { id: string; uploadedBy: string; createdAt: Date; items: unknown[] }>();
